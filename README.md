@@ -11,6 +11,17 @@ So, please be aware of anyone who would like to get your money from this project
 ## How to install?
 Go to https://ragnarokoffline.github.io/
 
+## Optional: Single Player Helper (HOKADIW fork)
+This fork includes an optional helper under [`single-player/`](single-player/README.md) for users who want a one-click local/offline workflow.
+
+It adds:
+- one-click startup for Laragon -> rAthena -> Ragnarok client;
+- local rAthena port/process diagnostics;
+- reversible Base EXP / Job EXP / drop-rate presets;
+- a desktop-shortcut helper.
+
+The helper does not include or replace game files, GRF files, rAthena binaries, MariaDB/Laragon, or client executables. Copy the contents of `single-player/` into an already-installed `RO_PreRenewal` root folder and read the included instructions before running it.
+
 ## System Specification
 This is the minimum and recommended spec required to run Laragon 6.0.0 (PHP, Apache, MariaDB, and NginX), rAthena (Emulator), and Ragnarok Offline Client at the same time.
 
