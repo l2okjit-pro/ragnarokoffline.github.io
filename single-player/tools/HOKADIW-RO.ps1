@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$Root = Split-Path -Parent $PSScriptRoot
 $DbDir = Join-Path $Root '1_Database'
 $ServerDir = Join-Path $Root '2_Server'
 $ClientDir = Join-Path $Root '3_Client'
