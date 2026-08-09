@@ -1,0 +1,110 @@
+name: Ubuntu VM Lab
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Environment profile"
+        required: true
+        default: "full"
+        type: choice
+        options:
+          - full
+          - docker
+          - web
+          - diagnostics
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-vm:
+    name: Ubuntu 24.04 temporary VM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: System information
+        shell: bash
+        run: |
+          set -euxo pipefail
+          echo "## Ubuntu VM" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          uname -a | tee -a "$GITHUB_STEP_SUMMARY"
+          lsb_release -a 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "CPU: $(nproc) cores" | tee -a "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install useful Ubuntu tools
+        if: ${{ inputs.profile == 'full' || inputs.profile == 'diagnostics' }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            curl wget git jq unzip zip htop tree \
+            build-essential cmake pkg-config \
+            net-tools iproute2 iputils-ping dnsutils \
+            nginx mariadb-client
+
+      - name: Docker test
+        if: ${{ inputs.profile == 'full' || inputs.profile == 'docker' }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          docker --version
+          docker info
+          docker run --rm hello-world
+
+      - name: Nginx local web-server test
+        if: ${{ inputs.profile == 'full' || inputs.profile == 'web' }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          if ! command -v nginx >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+          fi
+          printf '%s\n' \
+            '<!doctype html>' \
+            '<html><head><meta charset="utf-8"><title>GitHub Actions Ubuntu VM</title></head>' \
+            '<body><h1>Ubuntu VM is running</h1><p>Temporary GitHub-hosted runner.</p></body></html>' \
+            | sudo tee /var/www/html/index.html >/dev/null
+          sudo nginx -t
+          sudo systemctl restart nginx || (sudo nginx -s stop || true; sudo nginx)
+          curl --fail --show-error http://127.0.0.1/
+
+      - name: Save diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p vm-report
+          {
+            echo "date=$(date -Is)"
+            echo "runner=$RUNNER_NAME"
+            echo "arch=$RUNNER_ARCH"
+            echo "os=$RUNNER_OS"
+            echo "profile=${{ inputs.profile }}"
+            echo
+            uname -a
+            echo
+            free -h
+            echo
+            df -h
+            echo
+            docker --version 2>/dev/null || true
+            nginx -v 2>&1 || true
+          } > vm-report/system.txt
+
+      - name: Upload VM report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-vm-report
+          path: vm-report/
+          retention-days: 1
