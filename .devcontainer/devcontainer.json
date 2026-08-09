@@ -1,0 +1,15 @@
+{
+  "name": "HOKADIW Ubuntu Server",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [3000, 8000, 8080],
+  "portsAttributes": {
+    "3000": { "label": "Web App" },
+    "8000": { "label": "HTTP Dev Server" },
+    "8080": { "label": "Web Server" }
+  },
+  "remoteUser": "vscode"
+}
